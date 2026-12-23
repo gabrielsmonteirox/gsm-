@@ -119,6 +119,14 @@ input:disabled,select:disabled,textarea:disabled{background:var(--line2);color:v
 .abre{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;border:1.5px dashed #B9CCDA;border-radius:11px;background:var(--blue-ww);color:var(--blue-dd);font-size:14px;font-weight:600;cursor:pointer;padding:6px 10px}
 .abre span{color:#9FB3C4}
 .item{scroll-margin-top:130px}
+.causas{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 12px}
+.causas .cq{width:100%;font-size:13.5px;font-weight:600;color:var(--blue-dd)}
+.causas .cq small{font-weight:400;color:var(--muted);font-size:12.5px}
+.causas button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer}
+.causas button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.causas button:disabled{cursor:default}.causas button:disabled:not(.on){display:none}
+.pendl{background:var(--amber-w);border:1px solid #F1D9A8;border-radius:11px;padding:10px 13px;font-size:14.5px}
+.pendl div+div{margin-top:4px}
 .it-st{display:flex;align-items:center;gap:8px;min-height:36px;margin-bottom:8px}
 .it-st .btn{margin-left:auto}
 .plin{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13.5px;color:var(--muted)}
@@ -247,7 +255,7 @@ footer.app .tip{font-size:11.5px;margin-top:6px}
 /* =====================================================================
    CONFIGURAÇÃO — edite aqui
    ===================================================================== */
-const VERSAO = '1.1';
+const VERSAO = '1.2';
 
 // Quantos itens (as notas mais baixas, até 7) entram sozinhos no plano de ação.
 const MAX_PLANO_AUTO = 5;
@@ -256,6 +264,44 @@ const MAX_PLANO_AUTO = 5;
 const RESP_OPCOES = ['Equipe da loja', 'Gerente', 'Farmacêutico', 'Regional', 'Escritório'];
 // Setores do escritório que aparecem como botões (pode deixar vazio; ela também pode digitar).
 const SETORES_ESCRITORIO = [];
+
+// Causas que aparecem como botões nos itens com nota até 7 (dá para marcar mais de uma).
+// São elas que permitem somar o mesmo problema entre as lojas na planilha de indicadores:
+// se mudar um nome aqui, mude também na aba Cadastro da planilha.
+const CAUSAS = ['Preço', 'Falta de produto', 'Estrutura', 'Limpeza e organização', 'Falta de material', 'Falta de equipe', 'Treinamento', 'Rotina não seguida', 'Farmacêutico', 'Outra'];
+
+// Sugestão de "Como vamos medir" para cada item (da aba Indicadores da planilha original).
+// Entra preenchida no plano de ação; a avaliadora pode trocar.
+const MEDIR = {
+  e1i1: 'Checklist diário da fachada, com foto: 95% ou mais dos itens certos',
+  e1i2: 'Nota média da ronda da loja: 8,5 ou mais',
+  e1i3: 'Auditoria semanal: até 3% de falta na gôndola e todos os itens com preço',
+  e1i4: 'Cartazes e ofertas da campanha 100% instalados em até 24 h',
+  e1i5: '100% da equipe no padrão na troca de turno',
+  e2i1: '90% dos clientes cumprimentados em até 10 segundos',
+  e2i2: '80% dos atendimentos com apresentação e nome do cliente',
+  e2i3: '90% dos atendimentos sem interromper o cliente',
+  e2i4: '80% dos atendimentos com 2 ou mais perguntas',
+  e3i1: '80% dos atendimentos com 2 ou mais opções',
+  e3i2: '85% dos clientes entendem a diferença entre as opções',
+  e3i3: 'Itens por cupom: 5% acima do número atual',
+  e3i4: '90% das faltas com alternativa oferecida',
+  e3i5: '100% das situações técnicas levadas ao farmacêutico',
+  e4i1: '95% dos atendimentos com orientação de uso completa',
+  e4i2: '90% dos atendimentos com cuidados informados',
+  e4i3: '100% das etiquetas de posologia corretas',
+  e4i4: 'Nenhuma ocorrência grave por orientação errada',
+  e4i5: '90% dos atendimentos com entendimento confirmado',
+  e5i1: 'Até 2% dos itens digitados à mão',
+  e5i2: 'Cancelamentos até 1% e nenhum vencido vendido',
+  e5i3: '100% das vendas com receita com dupla conferência',
+  e5i4: '80% das vendas com condições informadas',
+  e6i1: '90% dos clientes com agradecimento',
+  e6i2: 'Cupons com cadastro: 5 pontos acima do número atual',
+  e6i3: 'Espera no caixa de até 3 minutos',
+  e6i4: '80% dos clientes elegíveis com pós-venda feito',
+  e6i5: 'Primeira resposta no WhatsApp em até 5 minutos',
+};
 
 // Vídeos: tamanho máximo de cada arquivo e duração recomendada.
 const VIDEO_MAX_MB = 100;
@@ -356,12 +402,14 @@ const LOJAS = [
   { filial: '129', nome: 'Nova Serrana',             gerente: '' },
   { filial: '130', nome: 'Jacutinga 2',              gerente: '' },
   { filial: '131', nome: 'Varginha 4',               gerente: '' },
+  { filial: '132', nome: 'Santo Antônio do Amparo',  gerente: '' },
   { filial: '133', nome: 'Campo Belo',               gerente: '' },
   { filial: '134', nome: 'Pouso Alegre 5',           gerente: '' },
   { filial: '135', nome: 'Bom Sucesso',              gerente: '' },
   { filial: '136', nome: 'Alfenas 5',                gerente: '' },
   { filial: '137', nome: 'Campo Belo 2',             gerente: '' },
   { filial: '138', nome: 'Boa Esperança 4',          gerente: '' },
+  { filial: '139', nome: 'Borda da Mata',            gerente: '' },
   { filial: '140', nome: 'Candeias',                 gerente: '' },
   { filial: '141', nome: 'Formiga',                  gerente: '' },
 ];
@@ -501,8 +549,8 @@ const COMO_PREENCHER = [
   ['Quem participa?', 'Gerente e equipe da loja. Avaliem juntos cada ponto observável das seis etapas.'],
   ['Como dar a nota?', 'Atribua nota inteira de 1 a 10 para cada item, considerando frequência, consistência e qualidade da execução. Toque no ⓘ do item para ver a pergunta-chave, como verificar e o que significa nota 10.'],
   ['Como interpretar?', '1 a 4: Crítico. 5 a 7: Precisa melhorar. 8 a 10: Bem executado. Item sem nota fica "Aguardando nota" e não entra na média. A média por etapa e a média geral são automáticas.'],
-  ['O que registrar?', 'No campo de observação, descreva situações reais: o que acontece, quando ocorre e qual impacto gera no cliente. Fotos e vídeos curtos ajudam, mas são opcionais.'],
-  ['Como agir?', `Os ${MAX_PLANO_AUTO} itens com as notas mais baixas (até 7) vão sozinhos para o plano de ação. Outros itens podem ser incluídos à mão. Defina ação, responsável, prazo e como será medida a melhoria.`],
+  ['O que registrar?', 'No campo de observação, descreva situações reais: o que acontece, quando ocorre e qual impacto gera no cliente. Nos itens com nota até 7, toque também na causa (Preço, Estrutura, Treinamento...): é ela que mostra o que se repete na rede. Fotos e vídeos curtos ajudam, mas são opcionais.'],
+  ['Como agir?', `Os ${MAX_PLANO_AUTO} itens com as notas mais baixas (até 7) vão sozinhos para o plano de ação. Outros itens podem ser incluídos à mão. Defina ação, responsável e prazo. O "como medir" já vem com uma sugestão, que pode ser trocada.`],
   ['Quando reavaliar?', 'Acompanhe as ações semanalmente e repita a avaliação em 30 dias para comparar a evolução.'],
 ];
 
@@ -551,7 +599,11 @@ const CL = {
 function classe(n) { if (n == null) return 'aguard'; const x = r1(n); return x <= 4 ? 'crit' : x <= 7 ? 'melh' : 'bem'; }
 const textoClasse = (n, media) => n == null ? (media ? 'Aguardando avaliação' : 'Aguardando nota') : CL[classe(n)].t;
 const faixa = n => n <= 4 ? 'r1' : n <= 7 ? 'r2' : 'r3';
-const itemSt = (v, id) => v.itens[id] || { nota: null, obs: '', fotos: [] };
+const itemSt = (v, id) => v.itens[id] || { nota: null, obs: '', fotos: [], causas: [] };
+// Causa só vale para nota até 7: se a nota subir, o que foi marcado fica guardado, mas não sai no PDF nem nos dados.
+const causasDe = (v, id) => { const s = itemSt(v, id); return s.nota != null && s.nota <= 7 ? CAUSAS.filter(c => (s.causas || []).includes(c)) : []; };
+const itensSemCausa = v => [...mapaItens(v).values()].filter(x => { const n = itemSt(v, x.i.id).nota; return n != null && n <= 7 && !causasDe(v, x.i.id).length; });
+const planosIncompletos = v => planoOrdenado(v).filter(id => planoFalta(v.plano[id]).length);
 function mediaEtapa(e, v) { const ns = e.itens.map(i => itemSt(v, i.id).nota).filter(n => n != null); return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null; }
 // Média geral = média das médias das 6 etapas (só as etapas que já têm alguma nota).
 function mediaGeral(v) { const ms = v.modelo.map(e => mediaEtapa(e, v)).filter(m => m != null); return ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : null; }
@@ -567,7 +619,7 @@ function planoOrdenado(v) {
     const ma = m.get(a), mb = m.get(b); return ma.ei - mb.ei || ma.ii - mb.ii;
   });
 }
-const planoTemConteudo = p => !!(p.acao || p.resp || p.respNome || p.setor || p.prazo || p.medir || (p.problemaEditado && p.problema));
+const planoTemConteudo = p => !!(p.acao || p.resp || p.respNome || p.setor || p.prazo || (p.medir && !p.medirAuto) || (p.problemaEditado && p.problema));
 // Plano automático: só os MAX_PLANO_AUTO itens com as notas mais baixas (nota até 7). Empate: ordem do diagnóstico.
 function autoPlano(v) {
   return [...mapaItens(v).values()]
@@ -577,13 +629,15 @@ function autoPlano(v) {
     .slice(0, MAX_PLANO_AUTO).map(o => o.x.i.id);
 }
 const respTexto = p => [p.resp, p.resp === 'Escritório' && p.setor ? `Setor: ${p.setor}` : '', p.respNome].filter(Boolean).join(' · ');
-const planoVazio = (origem, obs) => ({ origem, problema: obs || '', problemaEditado: false, acao: '', resp: '', respNome: '', setor: '', prazo: '', medir: '' });
+const planoVazio = (origem, obs, id) => ({ origem, problema: obs || '', problemaEditado: false, acao: '', resp: '', respNome: '', setor: '', prazo: '', medir: MEDIR[id] || '', medirAuto: true });
+// Coloca a sugestão de "como medir" nos planos que ainda estão sem (visitas começadas na versão anterior).
+function preencherMedir(v) { for (const [id, p] of Object.entries(v.plano)) if (!p.medir && MEDIR[id]) { p.medir = MEDIR[id]; p.medirAuto = true; } }
 // Deixa V.plano igual à regra: entra o top N automático; o que sai com algo preenchido só sai se ela confirmar.
 async function reconciliarPlano(motivo) {
   const auto = new Set(autoPlano(V)), mapa = mapaItens(V);
   for (const id of auto) {
     const p = V.plano[id];
-    if (!p) V.plano[id] = planoVazio('auto', itemSt(V, id).obs);
+    if (!p) V.plano[id] = planoVazio('auto', itemSt(V, id).obs, id);
     else p.origem = 'auto';
   }
   const sairam = Object.keys(V.plano).filter(id => V.plano[id].origem === 'auto' && !auto.has(id));
@@ -701,6 +755,12 @@ function migrar(v) {
     if (v.saidaAjustada === undefined) v.saidaAjustada = null;
     v.schema = 2;
   }
+  if (v.schema < 3) {
+    // 1.1 → 1.2: causa por item e "como medir" sugerido. Visita finalizada não muda.
+    for (const s of Object.values(v.itens)) if (!Array.isArray(s.causas)) s.causas = [];
+    if (v.status !== 'finalizada') preencherMedir(v);
+    v.schema = 3;
+  }
   return v;
 }
 // Horário que vale (ajustado, se houver) e se foi ajustado.
@@ -709,7 +769,7 @@ const hSaida = v => v.saidaAjustada || v.saida;
 function novaVisita() {
   const t = agoraISO();
   return {
-    schema: 2, app: VERSAO, id: novoId('v'), criadoEm: t, atualizadoEm: t,
+    schema: 3, app: VERSAO, id: novoId('v'), criadoEm: t, atualizadoEm: t,
     status: 'rascunho', tela: 'dados',
     filial: '', lojaNome: '', gerente: '', farmaceutico: '', avaliadora: lsGet(LS_AVAL, ''), data: hojeISO(),
     chegada: null, saida: null, chegadaAjustada: null, saidaAjustada: null,
@@ -727,7 +787,7 @@ async function listarVisitas() {
   return arr.map(migrar).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
 }
 const RO = () => !!V && V.status === 'finalizada';
-const st = id => (V.itens[id] = V.itens[id] || { nota: null, obs: '', fotos: [] });
+const st = id => (V.itens[id] = V.itens[id] || { nota: null, obs: '', fotos: [], causas: [] });
 
 /* ============================== modal ============================== */
 let modalAberto = null;
@@ -932,10 +992,11 @@ function telaAjuda() {
       h('ol', null,
         h('li', null, 'Escolha a loja e toque em ', h('b', null, 'Iniciar avaliação'), '. O horário de chegada é registrado na hora e pode ser ajustado em ', h('b', null, 'Dados'), '.'),
         h('li', null, 'Em cada etapa, toque na nota de 1 a 10. Use o ', h('b', null, 'ⓘ'), ' para ver como avaliar o item.'),
+        h('li', null, 'Nota até 7 pede a ', h('b', null, 'causa'), ': toque em uma ou mais (Preço, Falta de produto, Estrutura...).'),
         h('li', null, 'Fotos e vídeos são opcionais: ', h('b', null, 'Foto'), ', ', h('b', null, 'Vídeo'), ' ou ', h('b', null, 'Galeria'), `. Cada um recebe data e hora. Prefira vídeos de até ${VIDEO_SEG_RECOMENDADO} segundos.`),
         h('li', null, `As ${MAX_PLANO_AUTO} notas mais baixas (até 7) vão sozinhas para o `, h('b', null, 'Plano de ação'), '. Outros itens podem ser incluídos à mão.'),
         h('li', null, 'Em ', h('b', null, 'Finalizar'), ', gerente e avaliadora assinam com o dedo. O horário de saída é registrado ao finalizar e pode ser ajustado ali.'),
-        h('li', null, 'Depois: ', h('b', null, 'Baixar PDF'), ', ', h('b', null, 'Compartilhar'), ' e ', h('b', null, 'Exportar dados'), '.')),
+        h('li', null, 'Depois: ', h('b', null, 'Compartilhar'), ' o PDF com o gerente e ', h('b', null, 'Enviar PDF e dados para o Drive'), ', que alimenta a planilha de indicadores.')),
       h('div', { class: 'note info' }, h('span', null, '💾'), h('div', null, 'Tudo fica salvo automaticamente só neste celular, nada vai para a internet. Se fechar o navegador, ao abrir de novo a visita continua de onde parou. Depois de aberto, funciona sem sinal.'))),
     h('button', { class: 'btn big primary', onclick: () => history.back() }, '‹ Voltar'));
 }
@@ -1047,6 +1108,7 @@ function cartaoItem(e, ei, i, ii) {
     !ro && h('button', { class: 'abre', id: 'tg-' + i.id, hidden: aberto, 'aria-label': 'Abrir observação, foto, vídeo e plano', onclick: () => abreExtras(i.id, true) },
       '+ Observação', h('span', null, '·'), 'Foto', h('span', null, '·'), 'Vídeo', h('span', null, '·'), 'Plano'),
     h('div', { class: 'extras', id: 'ex-' + i.id, hidden: !aberto },
+      h('div', { id: 'ca-' + i.id }, blocoCausas(i.id)),
       obs,
       blocoFotos(i.id, num),
       h('div', { id: 'pl-' + i.id }, linhaPlano(e, i.id))));
@@ -1064,6 +1126,20 @@ function abreExtras(id, focar) {
   ex.hidden = false; if (tg) tg.hidden = true;
   ex.querySelectorAll('textarea').forEach(autoGrow);
   if (focar) { const t = ex.querySelector('textarea'); if (t) t.focus({ preventScroll: true }); ex.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+// Causa em um toque: só aparece com nota até 7. Vale para todo item ruim, esteja ou não no plano de ação.
+function blocoCausas(id) {
+  const s = st(id), ro = RO();
+  if (s.nota == null || s.nota > 7) return null;
+  if (!Array.isArray(s.causas)) s.causas = [];
+  if (ro && !s.causas.length) return null;
+  return h('div', { class: 'causas', role: 'group', 'aria-label': 'O que está causando?' },
+    h('div', { class: 'cq' }, 'O que está causando?', !ro && h('small', null, ' pode marcar mais de uma')),
+    CAUSAS.map(c => h('button', { type: 'button', class: s.causas.includes(c) ? 'on' : null, disabled: ro, 'aria-pressed': s.causas.includes(c) ? 'true' : 'false', onclick: ev => {
+      const k = s.causas.indexOf(c); if (k < 0) s.causas.push(c); else s.causas.splice(k, 1);
+      ev.currentTarget.classList.toggle('on', k < 0); ev.currentTarget.setAttribute('aria-pressed', k < 0 ? 'true' : 'false');
+      salvar();
+    } }, c)));
 }
 function linhaStatus(e, id) {
   const s = st(id);
@@ -1089,12 +1165,13 @@ function atualizaItem(e, id) {
   card.className = 'item ' + classe(s.nota);
   card.querySelectorAll('.nb').forEach((b, k) => { const on = s.nota === k + 1; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   $('#st-' + id).put(linhaStatus(e, id));
+  $('#ca-' + id).put(blocoCausas(id));
   atualizaLinhasPlano();
   for (const i of e.itens) if (extrasAbertos(i.id)) abreExtras(i.id, false);
   atualizaCabec(e); atualizaChips(); renderNav();
 }
 function incluirNoPlano(id, origem = 'manual') {
-  V.plano[id] = planoVazio(origem, st(id).obs);
+  V.plano[id] = planoVazio(origem, st(id).obs, id);
   salvar();
 }
 async function tirarDoPlano(id, depois) {
@@ -1367,7 +1444,7 @@ function cartaoPlano(id, info) {
   };
   desenhaResumo();
   const corpo = h('div', { class: 'pcorpo', hidden: !aberto });
-  const card = h('div', { class: 'pcard ' + classe(s.nota) + (aberto ? ' aberto' : '') });
+  const card = h('div', { class: 'pcard ' + classe(s.nota) + (aberto ? ' aberto' : ''), id: 'pc-' + id });
   const alterna = () => {
     const abrir = corpo.hidden;
     corpo.hidden = !abrir; card.classList.toggle('aberto', abrir);
@@ -1389,7 +1466,8 @@ function cartaoPlano(id, info) {
     respBox,
     h('div', { class: 'field' }, h('label', { class: 'lab' }, 'Prazo'), prazoIn,
       !ro && h('div', { class: 'quick' }, [7, 15, 30].map(d => h('button', { type: 'button', onclick: () => { const v = somaDias(V.data, d); prazoIn.value = v; set('prazo', v); } }, `${d} dias`)))),
-    area('Como vamos medir a melhoria?', 'medir', 'Indicador ou evidência de que melhorou'),
+    area('Como vamos medir a melhoria?', 'medir', 'Indicador ou evidência de que melhorou', () => { p.medirAuto = false; }),
+    !ro && p.medirAuto && p.medir ? h('div', { class: 'hint', style: 'margin:-8px 0 14px' }, 'Sugestão pronta. Toque no texto se quiser trocar.') : null,
     !ro && p.origem !== 'auto' && h('button', { class: 'btn sm ghost', onclick: () => tirarDoPlano(id, render) }, 'Tirar do plano'),
     h('button', { type: 'button', class: 'btn sm', style: 'width:100%;margin-top:10px', onclick: () => { alterna(); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 'Fechar ▴'));
   return card;
@@ -1415,7 +1493,7 @@ function telaFim() {
   const fin = V.status === 'finalizada';
   const mg = mediaGeral(V), c = contagem(V);
   const piores = new Set(pioresEtapas(V).map(x => x.e.id));
-  const semAcao = planoOrdenado(V).filter(id => !(V.plano[id].acao || '').trim()).length;
+  const incompletos = planosIncompletos(V).length, semCausa = itensSemCausa(V).length;
   const resumo = h('div', { class: 'tile' },
     h('span', { class: 'lab' }, 'Média geral'),
     h('div', { class: 'big-m' }, h('span', { class: 'n c-' + classe(mg) }, num1(mg)), h('span', { class: 'badge ' + classe(mg) }, textoClasse(mg, true))),
@@ -1436,7 +1514,9 @@ function telaFim() {
           h('span', { class: 'lab', style: 'margin-top:16px' }, `Vídeos da visita (${n})`),
           h('div', { class: 'row' }, h('button', { class: 'btn', onclick: compartilharVideos }, `▶ Compartilhar ${n === 1 ? 'o vídeo' : `os ${n} vídeos`}`)),
           h('div', { class: 'hint' }, 'O PDF mostra só um quadro de cada vídeo. Mande os vídeos junto, pelo WhatsApp ou e-mail.')] : null; })(),
-        h('span', { class: 'lab', style: 'margin-top:16px' }, 'Dados da visita (para juntar na planilha)'),
+        h('span', { class: 'lab', style: 'margin-top:16px' }, 'Para a planilha de indicadores'),
+        h('button', { class: 'btn primary big', onclick: enviarParaDrive }, '↗ Enviar PDF e dados para o Drive'),
+        h('div', { class: 'hint', style: 'margin-bottom:12px' }, 'Escolha o Drive e salve na pasta das visitas. A planilha lê os dados de lá sozinha.'),
         h('div', { class: 'row' },
           h('button', { class: 'btn', onclick: () => { exportarCSV(V); render(); } }, '⇩ Exportar CSV'),
           h('button', { class: 'btn', onclick: () => { exportarJSON(V); render(); } }, '⇩ Exportar JSON')),
@@ -1450,9 +1530,12 @@ function telaFim() {
   } else {
     const pend = [];
     if (c.aguard) pend.push(`${c.aguard} item(ns) sem nota (ficam como "Aguardando nota" e não entram na média).`);
-    if (semAcao) pend.push(`${semAcao} item(ns) do plano sem ação de melhoria preenchida.`);
     out.append(resumo,
-      pend.length ? h('div', { class: 'note' }, h('span', null, '⚠'), h('div', null, pend.map(p => h('div', null, p)))) : null,
+      pend.length ? h('div', { class: 'note' }, h('span', null, '⚠'), h('div', null, pend.map(p => h('div', null, p)))) : '',
+      incompletos ? h('div', { class: 'note' }, h('span', null, '⚠'), h('div', { style: 'flex:1' }, h('b', null, incompletos === 1 ? '1 ação incompleta no plano.' : `${incompletos} ações incompletas no plano.`), h('div', null, 'Sem ação, responsável e prazo não dá para cobrar depois.'),
+        h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: irParaIncompleta }, 'Completar agora ›'))) : '',
+      semCausa ? h('div', { class: 'note info' }, h('span', null, '🏷'), h('div', { style: 'flex:1' }, h('b', null, semCausa === 1 ? '1 item com nota até 7 sem a causa.' : `${semCausa} itens com nota até 7 sem a causa.`), h('div', null, 'A causa mostra o que se repete nas lojas.'),
+        h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: irParaSemCausa }, 'Marcar as causas ›'))) : '',
       h('div', { class: 'tile' },
         h('span', { class: 'lab' }, 'Assinaturas'),
         h('div', { class: 'hint', style: 'margin:-2px 0 10px' }, 'Assine com o dedo. Se preferir, o PDF também tem linha para assinar à mão.'),
@@ -1493,6 +1576,17 @@ function quadroAssin(k, papel, nome) {
   else requestAnimationFrame(desenhaBase);
   return h('div', null, tit, box);
 }
+// Atalhos do aviso de pendências: abrem direto o que falta.
+function irParaIncompleta() {
+  const id = planosIncompletos(V)[0]; if (!id) return;
+  UI.planoAberto = new Set([id]); ir('plano');
+  setTimeout(() => { const c = $('#pc-' + id); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+}
+function irParaSemCausa() {
+  const x = itensSemCausa(V)[0]; if (!x) return;
+  ir(x.e.id);
+  setTimeout(() => { const c = $('#it-' + x.i.id); if (!c) return; c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('pisca'); setTimeout(() => c.classList.remove('pisca'), 1400); }, 80);
+}
 async function finalizar() {
   const c = contagem(V);
   if (c.aguard === c.total) { await modal({ titulo: 'Nenhuma nota dada', texto: 'Dê nota em pelo menos um item antes de finalizar.', botoes: [{ t: 'OK', v: 1, cls: 'primary' }] }); return; }
@@ -1500,8 +1594,20 @@ async function finalizar() {
     const r = await modal({ titulo: 'Itens sem nota', texto: `${c.aguard} item(ns) ainda estão sem nota. Eles ficam como "Aguardando nota" e não entram na média.`, botoes: [{ t: 'Finalizar assim', v: 1, cls: 'primary' }, { t: 'Voltar e avaliar', v: 0, cls: 'ghost' }] });
     if (!r) return;
   }
+  const inc = planosIncompletos(V), sc = itensSemCausa(V).length;
+  if (inc.length || sc) {
+    const mapa = mapaItens(V);
+    const r = await modal({ titulo: inc.length ? (inc.length === 1 ? '1 ação incompleta' : `${inc.length} ações incompletas`) : 'Falta marcar a causa',
+      corpo: h('div', null,
+        inc.length ? h('div', { class: 'pendl' }, inc.map(id => h('div', null, h('b', null, mapa.get(id).num), ` falta ${planoFalta(V.plano[id]).join(', ')}`))) : null,
+        sc ? h('p', null, sc === 1 ? '1 item com nota até 7 está sem a causa.' : `${sc} itens com nota até 7 estão sem a causa.`) : null),
+      botoes: [inc.length && { t: 'Completar as ações', v: 'plano', cls: 'primary' }, sc && { t: 'Marcar as causas', v: 'causa', cls: inc.length ? '' : 'primary' }, { t: 'Finalizar assim', v: 'ok', cls: 'ghost' }].filter(Boolean) });
+    if (r === 'plano') { irParaIncompleta(); return; }
+    if (r === 'causa') { irParaSemCausa(); return; }
+    if (r !== 'ok') return;
+  }
   if (!V.assin.gerente || !V.assin.avaliadora) {
-    const falta = [!V.assin.gerente && 'do gerente', !V.assin.avaliadora && 'da avaliadora'].filter(Boolean).join(' e ');
+    const falta =[!V.assin.gerente && 'do gerente', !V.assin.avaliadora && 'da avaliadora'].filter(Boolean).join(' e ');
     const r = await modal({ titulo: 'Falta assinatura na tela', texto: `Falta a assinatura ${falta}. O PDF sai com linha para assinar à mão.`, botoes: [{ t: 'Finalizar sem assinatura na tela', v: 1, cls: 'primary' }, { t: 'Voltar e assinar', v: 0, cls: 'ghost' }] });
     if (!r) return;
   }
@@ -1550,7 +1656,8 @@ async function ajustarChegada() {
 async function reabrir() {
   const r = await modal({ titulo: 'Reabrir para corrigir?', texto: 'O horário de saída e as assinaturas serão apagados, porque o conteúdo pode mudar. Ao finalizar de novo, a saída é registrada outra vez e é preciso assinar de novo. Se o PDF já foi enviado, envie o novo depois.', botoes: [{ t: 'Reabrir', v: 1, cls: 'danger' }, { t: 'Cancelar', v: 0, cls: 'ghost' }] });
   if (!r) return;
-  V.status = 'andamento'; V.saida = null; V.saidaAjustada = null; V.assin = { gerente: null, avaliadora: null }; V.pdf = false; pdfCache = null;
+  V.status = 'andamento'; V.saida = null; V.saidaAjustada = null; V.assin = { gerente: null, avaliadora: null }; V.pdf = false; V.exportado = false; pdfCache = null;
+  preencherMedir(V); UI.planoAberto = null;
   salvar(); render();
 }
 
@@ -1578,7 +1685,7 @@ function linhasVisita(v) {
   });
   return linhas;
 }
-const CSV_CAB = ['visita_id', 'data', 'filial', 'loja', 'gerente', 'farmaceutico', 'avaliadora', 'chegada', 'saida', 'horario_ajustado', 'chegada_registrada_app', 'saida_registrada_app', 'status', 'etapa', 'item', 'descricao_item', 'nota', 'classificacao', 'observacao', 'qtd_fotos', 'qtd_videos', 'media_etapa', 'media_geral', 'no_plano', 'plano_origem', 'plano_problema', 'plano_acao', 'plano_responsavel', 'plano_setor', 'plano_responsavel_nome', 'plano_prazo', 'plano_como_medir'];
+const CSV_CAB = ['visita_id', 'data', 'filial', 'loja', 'gerente', 'farmaceutico', 'avaliadora', 'chegada', 'saida', 'horario_ajustado', 'chegada_registrada_app', 'saida_registrada_app', 'status', 'etapa', 'item', 'descricao_item', 'nota', 'classificacao', 'observacao', 'qtd_fotos', 'qtd_videos', 'media_etapa', 'media_geral', 'no_plano', 'plano_origem', 'plano_problema', 'plano_acao', 'plano_responsavel', 'plano_setor', 'plano_responsavel_nome', 'plano_prazo', 'plano_como_medir', 'causas', 'legendas_midias', 'item_id', 'versao_app'];
 const csvCel = x => { const s = String(x == null ? '' : x); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const dec = n => n == null ? '' : String(r2(n)).replace('.', ',');
 function csvDe(visitas) {
@@ -1590,6 +1697,7 @@ function csvDe(visitas) {
     (x.s.fotos || []).filter(f => !ehVideo(f)).length, (x.s.fotos || []).filter(ehVideo).length,
     dec(x.me), dec(x.mg), x.p ? 'sim' : 'não', x.p ? (x.p.origem === 'auto' ? 'automático' : 'manual') : '', x.p ? x.p.problema : '', x.p ? x.p.acao : '',
     x.p ? x.p.resp : '', x.p ? x.p.setor : '', x.p ? x.p.respNome : '', x.p && x.p.prazo ? fmtD(x.p.prazo) : '', x.p ? x.p.medir : '',
+    causasDe(v, x.i.id).join(' | '), (x.s.fotos || []).map(f => (f.obs || '').trim()).filter(Boolean).join(' | '), x.i.id, VERSAO,
   ].map(csvCel).join(';'));
   return '\uFEFF' + out.join('\r\n');
 }
@@ -1609,7 +1717,7 @@ function jsonDe(v) {
     media_geral: r2(mg), classificacao_geral: textoClasse(mg, true),
     etapas: v.modelo.map((e, ei) => { const me = mediaEtapa(e, v); return {
       etapa: `${ei + 1}. ${e.nome}`, media: r2(me), classificacao: textoClasse(me, true),
-      itens: e.itens.map((i, ii) => { const s = itemSt(v, i.id); return { item: `${ei + 1}.${ii + 1}`, descricao: i.texto, nota: s.nota, classificacao: textoClasse(s.nota), observacao: s.obs || '', midias: (s.fotos || []).map(f => ({ tipo: ehVideo(f) ? 'vídeo' : 'foto', data_hora: f.ts, origem: f.origem, duracao_seg: ehVideo(f) ? Math.round(f.dur || 0) : undefined, observacao: f.obs || '' })) }; }),
+      itens: e.itens.map((i, ii) => { const s = itemSt(v, i.id); return { item: `${ei + 1}.${ii + 1}`, descricao: i.texto, nota: s.nota, classificacao: textoClasse(s.nota), causas: causasDe(v, i.id), observacao: s.obs || '', midias: (s.fotos || []).map(f => ({ tipo: ehVideo(f) ? 'vídeo' : 'foto', data_hora: f.ts, origem: f.origem, duracao_seg: ehVideo(f) ? Math.round(f.dur || 0) : undefined, observacao: f.obs || '' })) }; }),
     }; }),
     plano_de_acao: planoOrdenado(v).map(id => { const x = mapaItens(v).get(id), p = v.plano[id], s = itemSt(v, id); return { item: x.num, etapa: `${x.ei + 1}. ${x.e.nome}`, descricao: x.i.texto, nota: s.nota, origem: p.origem === 'auto' ? 'automático' : 'manual', problema: p.problema, acao: p.acao, responsavel: p.resp, setor: p.setor || '', responsavel_nome: p.respNome || '', prazo: p.prazo, como_medir: p.medir }; }),
   };
@@ -1819,8 +1927,10 @@ async function gerarPDF(v) {
     e.itens.forEach((i, ii) => {
       const s = itemSt(v, i.id), cl = classe(s.nota), num = `${ei + 1}.${ii + 1}`;
       const tl = P.quebra(i.texto, colTxt, 9.5, 'R');
+      const cs = causasDe(v, i.id);
+      const kl = cs.length ? P.quebra(`Causa: ${cs.join(', ')}`, CW - 24, 8.5, 'B') : [];
       const ol = s.obs ? P.quebra(`Obs.: ${s.obs}`, CW - 24, 8.5, 'R') : [];
-      const hT = Math.max(tl.length * 12, 22), hO = ol.length * 10.5;
+      const hT = Math.max(tl.length * 12, 22), hO = (kl.length + ol.length) * 10.5;
       cabe(hT + hO + 10);
       P.texto(num, M + 2, y + 10, { tam: 9.5, f: 'B', cor: C.bdd });
       tl.forEach((l, k) => P.texto(l, M + 24, y + 10 + k * 12, { tam: 9.5 }));
@@ -1828,7 +1938,8 @@ async function gerarPDF(v) {
       if (s.nota != null) { P.retR(nx, y, 24, 19, 4, COR[cl][0], null); P.texto(String(s.nota), nx + 12, y + 13.5, { tam: 11, f: 'B', cor: '#FFFFFF', al: 'centro' }); }
       else { P.retR(nx, y, 24, 19, 4, null, C.line); P.texto('—', nx + 12, y + 13.5, { tam: 10, cor: C.muted, al: 'centro' }); }
       P.texto(CL[cl].t, nx + 30, y + 13, { tam: 7.2, f: 'B', cor: COR[cl][0], maxW: 92 });
-      ol.forEach((l, k) => P.texto(l, M + 24, y + hT + 8 + k * 10.5, { tam: 8.5, cor: C.muted }));
+      kl.forEach((l, k) => P.texto(l, M + 24, y + hT + 8 + k * 10.5, { tam: 8.5, f: 'B', cor: C.text }));
+      ol.forEach((l, k) => P.texto(l, M + 24, y + hT + 8 + (kl.length + k) * 10.5, { tam: 8.5, cor: C.muted }));
       y += hT + hO + 6;
       // fotos: 2 por linha, miniatura com a observação ao lado
       const fotos = s.fotos || [];
@@ -1961,6 +2072,26 @@ async function compartilharPDF() {
     if (r) ok = await enviar();
   }
   if (!ok) { baixar(b, nome); toast('O PDF foi baixado.', 3000); }
+}
+// PDF + CSV num toque só. O CSV tem o mesmo nome do PDF: é assim que a planilha liga um ao outro.
+async function enviarParaDrive() {
+  const pronto = pdfCache && pdfCache.blob;
+  const b = await obterPDF();
+  const csv = new Blob([csvDe([V])], { type: 'text/csv;charset=utf-8' });
+  const baixarOsDois = async msg => { baixar(b, nomeArq(V, 'pdf')); setTimeout(() => baixar(csv, nomeArq(V, 'csv')), 500); await marcarExportado(V); toast(msg, 5000); render(); };
+  let arqs = null; try { arqs = [new File([b], nomeArq(V, 'pdf'), { type: 'application/pdf' }), new File([csv], nomeArq(V, 'csv'), { type: 'text/csv' })]; } catch {}
+  let pode = false; try { pode = !!(arqs && navigator.canShare && navigator.share && navigator.canShare({ files: arqs })); } catch {}
+  if (!pode) { await baixarOsDois('Os 2 arquivos foram baixados. Coloque os dois na pasta das visitas, no Drive.'); return; }
+  // 'ok' enviou · 'cancelou' · 'toque' o celular exige um toque logo antes · 'erro'
+  const enviar = async () => { try { await navigator.share({ files: arqs, title: `Diagnóstico F${V.filial} · ${fmtD(V.data)}` }); return 'ok'; } catch (e) { return e && e.name === 'AbortError' ? 'cancelou' : e && e.name === 'NotAllowedError' ? 'toque' : 'erro'; } };
+  let r = await enviar();
+  if (r === 'toque' && !pronto) {
+    const m = await modal({ titulo: 'Arquivos prontos', texto: 'Toque para abrir o compartilhamento e escolha o Drive.', botoes: [{ t: '↗ Enviar agora', v: 1, cls: 'primary' }, { t: 'Cancelar', v: 0, cls: 'ghost' }] });
+    if (!m) return;
+    r = await enviar();
+  }
+  if (r === 'ok') { await marcarExportado(V); toast('Enviado. Confira se os 2 arquivos estão na pasta do Drive.', 4000); render(); }
+  else if (r !== 'cancelou') await baixarOsDois('Não deu para enviar direto. Os 2 arquivos foram baixados: coloque na pasta do Drive.');
 }
 function videosDa(v) {
   const out = [];
