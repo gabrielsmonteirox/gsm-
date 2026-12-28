@@ -1,7 +1,7 @@
 // Natus Farma · Diagnóstico de Atendimento — cache para abrir sem internet.
 // Sempre tenta a versão nova primeiro (até 4 s); sem sinal, usa a cópia guardada.
 // Não mexe nos dados das visitas (eles ficam no IndexedDB/localStorage do navegador).
-const CACHE = 'natus-diagnostico-v2';
+const CACHE = 'natus-diagnostico-v3';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

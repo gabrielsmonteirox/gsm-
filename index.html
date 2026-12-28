@@ -255,7 +255,12 @@ footer.app .tip{font-size:11.5px;margin-top:6px}
 /* =====================================================================
    CONFIGURAÇÃO — edite aqui
    ===================================================================== */
-const VERSAO = '1.2';
+const VERSAO = '1.3';
+
+// Próxima avaliação: o app sugere a data pela nota geral, e a avaliadora pode trocar em cada visita.
+// Nota geral até "notaAte" volta em "diasRapido" dias; acima disso, em "diasNormal" dias.
+// "opcoes" são os botões de atalho. Se mudar os dias aqui, mude também na aba Cadastro da planilha.
+const RETORNO = { notaAte: 6, diasRapido: 30, diasNormal: 90, opcoes: [15, 30, 60, 90] };
 
 // Quantos itens (as notas mais baixas, até 7) entram sozinhos no plano de ação.
 const MAX_PLANO_AUTO = 5;
@@ -551,7 +556,7 @@ const COMO_PREENCHER = [
   ['Como interpretar?', '1 a 4: Crítico. 5 a 7: Precisa melhorar. 8 a 10: Bem executado. Item sem nota fica "Aguardando nota" e não entra na média. A média por etapa e a média geral são automáticas.'],
   ['O que registrar?', 'No campo de observação, descreva situações reais: o que acontece, quando ocorre e qual impacto gera no cliente. Nos itens com nota até 7, toque também na causa (Preço, Estrutura, Treinamento...): é ela que mostra o que se repete na rede. Fotos e vídeos curtos ajudam, mas são opcionais.'],
   ['Como agir?', `Os ${MAX_PLANO_AUTO} itens com as notas mais baixas (até 7) vão sozinhos para o plano de ação. Outros itens podem ser incluídos à mão. Defina ação, responsável e prazo. O "como medir" já vem com uma sugestão, que pode ser trocada.`],
-  ['Quando reavaliar?', 'Acompanhe as ações semanalmente e repita a avaliação em 30 dias para comparar a evolução.'],
+  ['Quando reavaliar?', `Acompanhe as ações semanalmente. Em Finalizar, o app sugere a data da próxima avaliação: ${RETORNO.diasRapido} dias depois se a nota geral for até ${RETORNO.notaAte}, ou ${RETORNO.diasNormal} dias se for maior. Dá para escolher outra data.`],
 ];
 
 /* ============================== utilitários ============================== */
@@ -607,6 +612,14 @@ const planosIncompletos = v => planoOrdenado(v).filter(id => planoFalta(v.plano[
 function mediaEtapa(e, v) { const ns = e.itens.map(i => itemSt(v, i.id).nota).filter(n => n != null); return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null; }
 // Média geral = média das médias das 6 etapas (só as etapas que já têm alguma nota).
 function mediaGeral(v) { const ms = v.modelo.map(e => mediaEtapa(e, v)).filter(m => m != null); return ms.length ? ms.reduce((a, b) => a + b, 0) / ms.length : null; }
+// Próxima avaliação. v.proxima vazio = vale a sugestão; ao finalizar, a data fica gravada na visita.
+const diasRetorno = v => { const m = mediaGeral(v); return m == null ? null : r1(m) <= RETORNO.notaAte ? RETORNO.diasRapido : RETORNO.diasNormal; };
+const proximaSugerida = v => { const d = diasRetorno(v); return d == null ? '' : somaDias(v.data, d); };
+const proximaDe = v => v.proxima || (v.status === 'finalizada' ? '' : proximaSugerida(v));
+const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const diaSemana = iso => DIAS_SEMANA[new Date(iso + 'T12:00:00').getDay()];
+const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+const textoDias = n => n === 1 ? '1 dia' : `${n} dias`;
 function contagem(v) { const c = { aguard: 0, crit: 0, melh: 0, bem: 0, total: 0 }; for (const e of v.modelo) for (const i of e.itens) { c[classe(itemSt(v, i.id).nota)]++; c.total++; } return c; }
 function pioresEtapas(v, n = 3) { return v.modelo.map((e, ei) => ({ e, ei, m: mediaEtapa(e, v) })).filter(x => x.m != null).sort((a, b) => a.m - b.m || a.ei - b.ei).slice(0, n); }
 function mapaItens(v) { const m = new Map(); v.modelo.forEach((e, ei) => e.itens.forEach((i, ii) => m.set(i.id, { e, ei, i, ii, num: `${ei + 1}.${ii + 1}` }))); return m; }
@@ -774,7 +787,7 @@ function novaVisita() {
     filial: '', lojaNome: '', gerente: '', farmaceutico: '', avaliadora: lsGet(LS_AVAL, ''), data: hojeISO(),
     chegada: null, saida: null, chegadaAjustada: null, saidaAjustada: null,
     itens: {}, plano: {}, assin: { gerente: null, avaliadora: null },
-    exportado: false, pdf: false,
+    exportado: false, pdf: false, proxima: '', proximaAuto: false,
     modelo: JSON.parse(JSON.stringify(ETAPAS)), // cópia do conteúdo usado nesta visita
   };
 }
@@ -1505,6 +1518,7 @@ function telaFim() {
   if (fin) {
     out.append(
       h('div', { class: 'note ok' }, h('span', null, '✓'), h('div', null, h('b', null, `Finalizada às ${fmtH(hSaida(V))}${V.saidaAjustada ? ' (ajustado)' : ''}`), ` · chegada ${fmtH(hChegada(V))}${V.chegadaAjustada ? ' (ajustado)' : ''} · duração ${fmtDur(hChegada(V), hSaida(V))}`)),
+      proximaDe(V) ? quadroProxima() : '',
       h('div', { class: 'tile' },
         h('span', { class: 'lab' }, 'PDF para o gerente'),
         h('div', { class: 'row' },
@@ -1536,6 +1550,7 @@ function telaFim() {
         h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: irParaIncompleta }, 'Completar agora ›'))) : '',
       semCausa ? h('div', { class: 'note info' }, h('span', null, '🏷'), h('div', { style: 'flex:1' }, h('b', null, semCausa === 1 ? '1 item com nota até 7 sem a causa.' : `${semCausa} itens com nota até 7 sem a causa.`), h('div', null, 'A causa mostra o que se repete nas lojas.'),
         h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: irParaSemCausa }, 'Marcar as causas ›'))) : '',
+      quadroProxima(),
       h('div', { class: 'tile' },
         h('span', { class: 'lab' }, 'Assinaturas'),
         h('div', { class: 'hint', style: 'margin:-2px 0 10px' }, 'Assine com o dedo. Se preferir, o PDF também tem linha para assinar à mão.'),
@@ -1544,6 +1559,29 @@ function telaFim() {
       h('div', { class: 'hint', style: 'text-align:center' }, 'Ao finalizar, o horário de saída é registrado e a visita fica travada.'));
   }
   return out;
+}
+// Data da próxima avaliação: sugerida pela nota, com atalhos em dias e calendário para escolher outra.
+function quadroProxima() {
+  const box = h('div', { class: 'tile', id: 'proxima' });
+  const quando = d => `${diaSemana(d)}, ${textoDias(diasEntre(V.data, d))} depois desta visita`;
+  if (RO()) {
+    const d = proximaDe(V);
+    return box.put(h('span', { class: 'lab' }, 'Próxima avaliação'), h('b', { style: 'font-size:20px;color:var(--blue-dd)' }, fmtD(d)), h('div', { class: 'hint' }, quando(d)));
+  }
+  const desenha = () => {
+    const d = proximaDe(V), sug = proximaSugerida(V);
+    const escolher = x => { V.proxima = x === sug ? '' : x; salvar(); desenha(); };
+    const invalida = d && d <= V.data;
+    box.put(
+      h('label', { class: 'lab', for: 'proximaIn' }, 'Próxima avaliação'),
+      h('input', { type: 'date', id: 'proximaIn', value: d, onchange: ev => { const x = ev.target.value; if (!x || x >= '2000') escolher(x); } }),
+      h('div', { class: 'opts', style: 'margin-top:10px' }, RETORNO.opcoes.map(n => { const x = somaDias(V.data, n); return h('button', { type: 'button', class: x === d ? 'on' : null, 'aria-pressed': x === d ? 'true' : 'false', onclick: () => escolher(x) }, `${n} dias`); })),
+      h('div', { class: 'hint', style: 'margin-top:8px' + (invalida ? ';color:var(--red)' : '') },
+        !d ? 'Dê as notas para o app sugerir a data, ou escolha uma.' : invalida ? 'A data precisa ser depois do dia desta visita.' : `Cai em ${quando(d)}.${V.proxima ? '' : ' Sugestão do app pela nota geral; pode trocar.'}`),
+      V.proxima && sug ? h('button', { type: 'button', class: 'btn sm ghost', style: 'margin-top:4px', onclick: () => escolher(sug) }, `Voltar à sugestão (${fmtD(sug)})`) : null);
+  };
+  desenha();
+  return box;
 }
 function quadroAssin(k, papel, nome) {
   const ro = RO();
@@ -1594,6 +1632,7 @@ async function finalizar() {
     const r = await modal({ titulo: 'Itens sem nota', texto: `${c.aguard} item(ns) ainda estão sem nota. Eles ficam como "Aguardando nota" e não entram na média.`, botoes: [{ t: 'Finalizar assim', v: 1, cls: 'primary' }, { t: 'Voltar e avaliar', v: 0, cls: 'ghost' }] });
     if (!r) return;
   }
+  if (proximaDe(V) <= V.data) { await modal({ titulo: 'Confira a próxima avaliação', texto: 'A data da próxima avaliação precisa ser depois do dia desta visita.', botoes: [{ t: 'OK', v: 1, cls: 'primary' }] }); const q = $('#proxima'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
   const inc = planosIncompletos(V), sc = itensSemCausa(V).length;
   if (inc.length || sc) {
     const mapa = mapaItens(V);
@@ -1624,6 +1663,7 @@ async function finalizar() {
   if (aj === false) { toast('Horário inválido.'); return; }
   const chg = hChegada(V);
   if (chg && new Date(aj || agora) < new Date(chg)) { await modal({ titulo: 'Horário de saída antes da chegada', texto: `A chegada está em ${fmtH(chg)}. Confira o horário de saída.`, botoes: [{ t: 'OK', v: 1, cls: 'primary' }] }); return; }
+  V.proximaAuto = !V.proxima; V.proxima = proximaDe(V);
   V.saida = agora; V.saidaAjustada = aj; V.status = 'finalizada'; pdfCache = null;
   await salvarAgora();
   toast(`Saída registrada: ${fmtH(hSaida(V))}${aj ? ' (ajustado)' : ''}`);
@@ -1657,6 +1697,7 @@ async function reabrir() {
   const r = await modal({ titulo: 'Reabrir para corrigir?', texto: 'O horário de saída e as assinaturas serão apagados, porque o conteúdo pode mudar. Ao finalizar de novo, a saída é registrada outra vez e é preciso assinar de novo. Se o PDF já foi enviado, envie o novo depois.', botoes: [{ t: 'Reabrir', v: 1, cls: 'danger' }, { t: 'Cancelar', v: 0, cls: 'ghost' }] });
   if (!r) return;
   V.status = 'andamento'; V.saida = null; V.saidaAjustada = null; V.assin = { gerente: null, avaliadora: null }; V.pdf = false; V.exportado = false; pdfCache = null;
+  if (V.proximaAuto) V.proxima = ''; // era a sugestão: recalcula se a nota mudar
   preencherMedir(V); UI.planoAberto = null;
   salvar(); render();
 }
@@ -1685,7 +1726,7 @@ function linhasVisita(v) {
   });
   return linhas;
 }
-const CSV_CAB = ['visita_id', 'data', 'filial', 'loja', 'gerente', 'farmaceutico', 'avaliadora', 'chegada', 'saida', 'horario_ajustado', 'chegada_registrada_app', 'saida_registrada_app', 'status', 'etapa', 'item', 'descricao_item', 'nota', 'classificacao', 'observacao', 'qtd_fotos', 'qtd_videos', 'media_etapa', 'media_geral', 'no_plano', 'plano_origem', 'plano_problema', 'plano_acao', 'plano_responsavel', 'plano_setor', 'plano_responsavel_nome', 'plano_prazo', 'plano_como_medir', 'causas', 'legendas_midias', 'item_id', 'versao_app'];
+const CSV_CAB = ['visita_id', 'data', 'filial', 'loja', 'gerente', 'farmaceutico', 'avaliadora', 'chegada', 'saida', 'horario_ajustado', 'chegada_registrada_app', 'saida_registrada_app', 'status', 'etapa', 'item', 'descricao_item', 'nota', 'classificacao', 'observacao', 'qtd_fotos', 'qtd_videos', 'media_etapa', 'media_geral', 'no_plano', 'plano_origem', 'plano_problema', 'plano_acao', 'plano_responsavel', 'plano_setor', 'plano_responsavel_nome', 'plano_prazo', 'plano_como_medir', 'causas', 'legendas_midias', 'item_id', 'versao_app', 'proxima_avaliacao'];
 const csvCel = x => { const s = String(x == null ? '' : x); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const dec = n => n == null ? '' : String(r2(n)).replace('.', ',');
 function csvDe(visitas) {
@@ -1697,7 +1738,7 @@ function csvDe(visitas) {
     (x.s.fotos || []).filter(f => !ehVideo(f)).length, (x.s.fotos || []).filter(ehVideo).length,
     dec(x.me), dec(x.mg), x.p ? 'sim' : 'não', x.p ? (x.p.origem === 'auto' ? 'automático' : 'manual') : '', x.p ? x.p.problema : '', x.p ? x.p.acao : '',
     x.p ? x.p.resp : '', x.p ? x.p.setor : '', x.p ? x.p.respNome : '', x.p && x.p.prazo ? fmtD(x.p.prazo) : '', x.p ? x.p.medir : '',
-    causasDe(v, x.i.id).join(' | '), (x.s.fotos || []).map(f => (f.obs || '').trim()).filter(Boolean).join(' | '), x.i.id, VERSAO,
+    causasDe(v, x.i.id).join(' | '), (x.s.fotos || []).map(f => (f.obs || '').trim()).filter(Boolean).join(' | '), x.i.id, VERSAO, proximaDe(v) ? fmtD(proximaDe(v)) : '',
   ].map(csvCel).join(';'));
   return '\uFEFF' + out.join('\r\n');
 }
@@ -1714,7 +1755,7 @@ function jsonDe(v) {
   return {
     formato: 'natus-diagnostico-atendimento', versao_app: VERSAO, exportado_em: agoraISO(),
     visita: { id: v.id, data: v.data, filial: v.filial, loja: v.lojaNome, gerente: v.gerente, farmaceutico: v.farmaceutico, avaliadora: v.avaliadora, chegada: hChegada(v), saida: hSaida(v), chegada_registrada_app: v.chegada, saida_registrada_app: v.saida, horario_ajustado: !!(v.chegadaAjustada || v.saidaAjustada), status: v.status, assinado_gerente: !!v.assin.gerente, assinado_avaliadora: !!v.assin.avaliadora },
-    media_geral: r2(mg), classificacao_geral: textoClasse(mg, true),
+    media_geral: r2(mg), classificacao_geral: textoClasse(mg, true), proxima_avaliacao: proximaDe(v) || null,
     etapas: v.modelo.map((e, ei) => { const me = mediaEtapa(e, v); return {
       etapa: `${ei + 1}. ${e.nome}`, media: r2(me), classificacao: textoClasse(me, true),
       itens: e.itens.map((i, ii) => { const s = itemSt(v, i.id); return { item: `${ei + 1}.${ii + 1}`, descricao: i.texto, nota: s.nota, classificacao: textoClasse(s.nota), causas: causasDe(v, i.id), observacao: s.obs || '', midias: (s.fotos || []).map(f => ({ tipo: ehVideo(f) ? 'vídeo' : 'foto', data_hora: f.ts, origem: f.origem, duracao_seg: ehVideo(f) ? Math.round(f.dur || 0) : undefined, observacao: f.obs || '' })) }; }),
@@ -1910,6 +1951,14 @@ async function gerarPDF(v) {
   });
   P.texto(`Críticos: ${cnt.crit}   ·   Precisa melhorar: ${cnt.melh}   ·   Bem executados: ${cnt.bem}   ·   Aguardando nota: ${cnt.aguard}`, rx, y + 98, { tam: 8, cor: C.muted, maxW: rw });
   y += bh + 12;
+  const prox = proximaDe(v);
+  if (prox) {
+    P.retR(M, y, CW, 28, 5, C.bw, null);
+    P.texto('PRÓXIMA AVALIAÇÃO', M + 12, y + 17.5, { tam: 8, f: 'B', cor: C.bdd, esp: 0.8 });
+    P.texto(fmtD(prox), M + 128, y + 18.5, { tam: 12, f: 'B', cor: C.bdd });
+    P.texto(`${diaSemana(prox)}, ${textoDias(diasEntre(v.data, prox))} depois desta visita`, P.W - M - 12, y + 17.5, { tam: 8.5, cor: C.muted, al: 'dir' });
+    y += 38;
+  }
 
   /* 3. etapas */
   secao('Avaliação por etapa');
@@ -1980,7 +2029,7 @@ async function gerarPDF(v) {
   const ids = planoOrdenado(v), mapa = mapaItens(v);
   if (!ids.length) { P.texto('Nenhum item no plano de ação.', M, y + 8, { tam: 9.5, f: 'I', cor: C.muted }); y += 20; }
   else {
-    P.texto(`As ${MAX_PLANO_AUTO} notas mais baixas entram sozinhas; os demais itens foram incluídos à mão. Revisar toda semana e repetir em 30 dias.`, M, y + 6, { tam: 8, f: 'I', cor: C.muted, maxW: CW });
+    P.texto(`As ${MAX_PLANO_AUTO} notas mais baixas entram sozinhas; os demais itens foram incluídos à mão. Revisar toda semana${prox ? ` até a próxima avaliação, em ${fmtD(prox)}` : ''}.`, M, y + 6, { tam: 8, f: 'I', cor: C.muted, maxW: CW });
     y += 14;
     const cols = [['Item', 112], ['Problema / causa', 104], ['Ação de melhoria', 112], ['Responsável', 66], ['Prazo', 47], ['Como vamos medir', CW - 441]];
     const cab = () => { P.ret(M, y, CW, 18, C.bdd, null); let x = M; for (const [t, w] of cols) { P.texto(t, x + 4, y + 12, { tam: 7.3, f: 'B', cor: '#FFFFFF', maxW: w - 8 }); x += w; } y += 18; };
